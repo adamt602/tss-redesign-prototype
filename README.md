@@ -11,7 +11,10 @@ It's a single self-contained `index.html` (images built in), so it needs no buil
 
 ## What testers can do
 - **Change settings**: units goal, class hours, days on campus, things they're busy with, what they're looking for, search defaults and notifications (Settings is the gear on My Plan, or Menu → Settings). Changes immediately re-flag classes that fall outside their hours.
-- **Pick from a set catalog** of 10 Winter classes (CSE 100, COGS 187B, LIGN 101, MATH 18, COGS 108, PSYC 1, MUS 4, ECON 1, PHYS 2BL, CSE 110), each with one or two sections. Search, filters and prerequisite checks all work.
+- **Pick from a set catalog** of 18 Winter classes with 1–3 sections each, taught by different professors. Search (by class, topic or professor), filters, sorting (best match, top-rated prof, most seats, earliest) and prerequisite checks all work.
+- **Professor reviews**: every section shows its professor's star rating. Tap the professor for a full review panel with the rating breakdown, % who would take again, difficulty, average grade, tags and recent reviews. Some sections trade off a great professor against open seats (for example CSE 101: full with a 3.3 professor, or open with a 2.7 one).
+- **Full classes and waitlists**: full sections show how many people are waiting. Testers can join the waitlist, see their position and odds, and keep a backup. COGS 120 is completely full, and VIS 60, POLI 10, MATH 20C, ECON 1, CSE 100 and PHYS 2BL each have one full section.
+- **Freedom to build**: several plans (New / Copy / Delete) to compare different mixes, and testers can add clashing classes ("Add both anyway") and sort it out before booking.
 - **Plan and book several classes at once**: add classes, untick any to save for later, then slide to book.
 - **Swap easily**: change section or replace a class from the plan, from search when two classes clash, or after booking from My Classes. A booked swap keeps the old seat until the new one is confirmed.
 - **Scripted outcomes**: nearly-full sections (LIGN 101 A00, MATH 18 B00) fill up during booking and go to the waitlist. CSE 110 is locked because its prerequisite is missing. On a waitlist detail page, "Demo: simulate a seat opening" completes the waitlist flow.

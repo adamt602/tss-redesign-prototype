@@ -208,48 +208,88 @@ const IMG = {"setup": "data:image/webp;base64,UklGRmQrAQBXRUJQVlA4WAoAAAAQAAAAfw
 const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
 const parseDays = (s) => (s.match(/Th|Tu|M|W|F/g) || []).map((d) => ({ M: 0, Tu: 1, W: 2, Th: 3, F: 4 })[d]);
 const mins = (s) => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
-const mkSec = (id, days, a, b, room, seats) => ({ id, dayStr: days, days: parseDays(days), start: mins(a), end: mins(b), room, seats });
+const mkSec = (id, days, a, b, room, seats, prof, wait = 0) => ({ id, dayStr: days, days: parseDays(days), start: mins(a), end: mins(b), room, seats, prof, wait });
+// professors and their student reviews: [stars, term, grade, text]
+const PROFS = {
+  DW: { name: 'Dana Whitfield', r: 4.6, n: 128, diff: 3.8, again: 92, grade: 'B+', tags: ['Clear lectures', 'Tough exams', 'Caring'], reviews: [[5, 'Fall 2026', 'A-', 'Hard class but she explains every tree and graph like a story. Go to office hours.'], [4, 'Spring 2026', 'B+', 'Exams are tough, but the PAs line up with them perfectly. Fair.']] },
+  JG: { name: 'Jorge Garcia', r: 3.1, n: 64, diff: 4.4, again: 48, grade: 'B-', tags: ['Heavy workload', 'Fast paced'], reviews: [[2, 'Fall 2026', 'C+', 'Lectures move really fast and the slides skip steps. Lots of self-teaching.'], [4, 'Winter 2026', 'B', 'Knows his stuff and the projects are great practice if you have the time.']] },
+  MO: { name: 'Maya Okafor', r: 4.8, n: 96, diff: 3.0, again: 97, grade: 'A-', tags: ['Project based', 'Inspiring', 'Group work'], reviews: [[5, 'Fall 2026', 'A', 'Best design class I have taken. Real feedback on every critique.'], [5, 'Spring 2026', 'A-', 'Team project is a lot of work but you leave with a portfolio piece.']] },
+  TK: { name: 'Tess Kim', r: 4.1, n: 40, diff: 2.8, again: 85, grade: 'A-', tags: ['Organized', 'Group work'], reviews: [[4, 'Winter 2026', 'A', 'Very organized and quick to answer on Piazza.'], [4, 'Fall 2025', 'B+', 'Studio is relaxed. Wish there were more examples.']] },
+  LR: { name: 'Luis Romero', r: 4.4, n: 210, diff: 2.5, again: 90, grade: 'A-', tags: ['Funny', 'Easy A', 'Lots of examples'], reviews: [[5, 'Fall 2026', 'A', 'Hilarious and makes phonetics fun. Weekly quizzes keep you on track.'], [4, 'Spring 2026', 'A-', 'Easy if you do the readings. Attendance counts a little.']] },
+  AB: { name: 'Ana Bautista', r: 3.6, n: 55, diff: 2.9, again: 70, grade: 'B+', tags: ['Reading heavy', 'Fair grader'], reviews: [[3, 'Winter 2026', 'B+', 'Fine class, lots of reading. Lectures mostly repeat the textbook.'], [4, 'Fall 2025', 'A-', 'Grades fairly and gives good essay feedback.']] },
+  PN: { name: 'Priya Nair', r: 4.7, n: 180, diff: 3.2, again: 94, grade: 'B+', tags: ['Clear lectures', 'Helpful notes', 'Caring'], reviews: [[5, 'Fall 2026', 'A', 'Her notes alone are worth it. Finally understood eigenvalues.'], [5, 'Spring 2026', 'B+', 'Patient in office hours and the exams match the homework.']] },
+  DH: { name: 'Derek Hall', r: 2.7, n: 88, diff: 4.0, again: 35, grade: 'C+', tags: ['Tough grader', 'Unclear exams'], reviews: [[2, 'Fall 2026', 'C', 'Exams have nothing to do with lecture. Average was a 58.'], [3, 'Winter 2026', 'B-', 'Smart guy but hard to follow. The TA saved me.']] },
+  SL: { name: 'Sam Lee', r: 4.3, n: 150, diff: 3.1, again: 88, grade: 'A-', tags: ['Project based', 'Practical'], reviews: [[5, 'Fall 2026', 'A', 'Super practical. I used the final project in an internship interview.'], [4, 'Spring 2026', 'A-', 'Group project can be uneven but the class is well run.']] },
+  HC: { name: 'Hannah Cho', r: 4.5, n: 300, diff: 2.2, again: 91, grade: 'A-', tags: ['Engaging', 'Easy A'], reviews: [[5, 'Fall 2026', 'A', 'Lectures feel like TED talks. Great GE.'], [4, 'Winter 2026', 'A-', 'Big class but she learns names. Clicker points add up.']] },
+  RM: { name: 'Rob Miles', r: 3.9, n: 120, diff: 3.0, again: 76, grade: 'B+', tags: ['Clear lectures', 'Curve'], reviews: [[4, 'Fall 2026', 'B+', 'Clear and to the point. Generous curve.'], [4, 'Spring 2026', 'B', 'Problem sets are long but fair.']] },
+  EV: { name: 'Elena Varga', r: 4.9, n: 75, diff: 2.0, again: 98, grade: 'A', tags: ['Inspiring', 'Easy A', 'Caring'], reviews: [[5, 'Fall 2026', 'A', 'Changed how I listen to music. Take it with any prof, but especially her.'], [5, 'Winter 2026', 'A', 'Listening journals are fun and low stress.']] },
+  MB: { name: 'Marcus Bell', r: 3.4, n: 140, diff: 3.3, again: 62, grade: 'B', tags: ['Reading heavy', 'Pop quizzes'], reviews: [[3, 'Fall 2026', 'B', 'Pop quizzes keep you honest. Lectures are dry.'], [4, 'Spring 2026', 'B+', 'Fair tests if you read the chapter.']] },
+  OP: { name: 'Owen Park', r: 4.0, n: 30, diff: 3.0, again: 80, grade: 'A-', tags: ['Hands on', 'Fair grader'], reviews: [[4, 'Fall 2026', 'A-', 'Labs are well organized and he checks in on every bench.'], [4, 'Spring 2026', 'B+', 'Reports are long but graded fairly.']] },
+  RS: { name: 'Ravi Shah', r: 4.2, n: 90, diff: 3.5, again: 86, grade: 'B+', tags: ['Practical', 'Group work'], reviews: [[4, 'Fall 2026', 'A-', 'Feels like a real dev team. Sprints and code reviews.'], [4, 'Spring 2026', 'B+', 'Great class if your team pulls their weight.']] },
+  JW: { name: 'Jen Wu', r: 4.7, n: 110, diff: 3.1, again: 95, grade: 'A-', tags: ['Inspiring', 'Project based'], reviews: [[5, 'Fall 2026', 'A', 'Worth the waitlist. Seats always open up in week 1.'], [5, 'Spring 2026', 'A-', 'Hands down the most useful design class.']] },
+  KA: { name: 'Kofi Asante', r: 4.8, n: 60, diff: 2.4, again: 96, grade: 'A', tags: ['Creative', 'Caring'], reviews: [[5, 'Fall 2026', 'A', 'Every critique made my photos better. Bring a camera or phone.'], [5, 'Winter 2026', 'A', 'Chill, creative and encouraging.']] },
+  NP: { name: 'Nina Petrov', r: 3.3, n: 70, diff: 4.5, again: 55, grade: 'B-', tags: ['Tough exams', 'Theory heavy'], reviews: [[3, 'Fall 2026', 'B-', 'Very theory heavy. Discussion sections are a must.'], [4, 'Spring 2026', 'B', 'Hard but you really learn proofs.']] },
+  LT: { name: 'Leo Tran', r: 4.5, n: 200, diff: 2.6, again: 92, grade: 'A-', tags: ['Clear lectures', 'Beginner friendly'], reviews: [[5, 'Fall 2026', 'A', 'Perfect first data class. Labs auto-grade so you know where you stand.'], [4, 'Winter 2026', 'A-', 'Easy to follow, a bit slow at the start.']] },
+  GS: { name: 'Grace Simmons', r: 3.8, n: 95, diff: 3.6, again: 72, grade: 'B', tags: ['Lots of homework', 'Clear lectures'], reviews: [[4, 'Fall 2026', 'B+', 'Clear lectures, a lot of webwork.'], [3, 'Spring 2026', 'B-', 'Exams were harder than practice ones.']] },
+  CM: { name: 'Carlos Mendez', r: 3.0, n: 160, diff: 4.1, again: 45, grade: 'C+', tags: ['Tough grader', 'Curve'], reviews: [[2, 'Fall 2026', 'C', 'Big curve but you need it. Lectures go fast.'], [4, 'Winter 2026', 'B', 'Tough, but his review sessions are great.']] },
+  IF: { name: 'Imani Foster', r: 4.6, n: 85, diff: 2.5, again: 93, grade: 'A-', tags: ['Engaging', 'Discussion based'], reviews: [[5, 'Fall 2026', 'A', 'Makes politics feel relevant without picking sides.'], [4, 'Spring 2026', 'A-', 'Short weekly papers, really fair.']] },
+  YO: { name: 'Yuki Ono', r: 4.2, n: 130, diff: 3.3, again: 84, grade: 'B+', tags: ['Clear lectures', 'Lots of examples'], reviews: [[4, 'Fall 2026', 'A-', 'Slides are great study guides.'], [4, 'Winter 2026', 'B+', 'Memorization heavy but she makes it stick.']] },
+};
 const CATALOG = [
-  { id: 'CSE100', code: 'CSE 100', title: 'Advanced Data Structures', units: 4, kind: 'major', icon: 'code', bg: '#FFF4CC', color: '#182B49', ink: '#fff',
-    prof: 'Dana Whitfield', ini: 'DW', friends: 2, desc: 'Trees, graphs, priority queues and hash tables, implemented in C++.',
-    prereqs: [['CSE 12', 1], ['CSE 21 or MATH 154', 1], ['CSE 15L or CSE 29', 1]],
-    secs: [mkSec('A01', 'MWF', '13:00', '13:50', 'WLH 2005', 8), mkSec('B01', 'TuTh', '9:30', '10:50', 'CENTR 115', 15)] },
-  { id: 'COGS187B', code: 'COGS 187B', title: 'Interaction Design Studio', units: 4, kind: 'major', icon: 'brain', bg: '#E6F0F7', color: '#00629B', ink: '#fff',
-    prof: 'Maya Okafor', ini: 'MO', friends: 3, desc: 'Prototype, test and iterate on real interfaces with a small team.',
-    prereqs: [['COGS 187A', 1]],
-    secs: [mkSec('A00', 'MWF', '11:00', '11:50', 'CSB 001', 12), mkSec('B00', 'TuTh', '14:00', '15:20', 'CSB 002', 20)] },
-  { id: 'LIGN101', code: 'LIGN 101', title: 'Introduction to the Study of Language', units: 4, kind: 'ge', icon: 'book', bg: '#FFF4CC', color: '#FFCD00', ink: '#182B49',
-    prof: 'Luis Romero', ini: 'LR', friends: 1, desc: "How sounds, words and sentences work across the world's languages.",
-    prereqs: [],
-    secs: [mkSec('A00', 'TuTh', '11:00', '12:20', 'PCYNH 109', 3), mkSec('B00', 'MWF', '15:00', '15:50', 'PCYNH 120', 18)] },
-  { id: 'MATH18', code: 'MATH 18', title: 'Linear Algebra', units: 4, kind: 'major', icon: 'sigma', bg: '#E3F3EA', color: '#1E7A4C', ink: '#fff',
-    prof: 'Priya Nair', ini: 'PN', friends: 0, desc: 'Matrices, vector spaces, eigenvalues and how they are used.',
-    prereqs: [['MATH 20A', 1]],
-    secs: [mkSec('A00', 'MWF', '10:00', '10:50', 'CENTR 101', 30), mkSec('B00', 'TuTh', '12:30', '13:50', 'APM 2402', 4)] },
-  { id: 'COGS108', code: 'COGS 108', title: 'Data Science in Practice', units: 4, kind: 'elective', icon: 'chart', bg: '#E6EEF8', color: '#3B5378', ink: '#fff',
-    prof: 'Sam Lee', ini: 'SL', friends: 4, desc: 'Ask questions with data in Python, from cleaning to sharing results.',
-    prereqs: [['COGS 18 or CSE 8B', 1]],
-    secs: [mkSec('A00', 'TuTh', '15:30', '16:50', 'WLH 2001', 40), mkSec('B00', 'MWF', '9:00', '9:50', 'WLH 2001', 22)] },
-  { id: 'PSYC1', code: 'PSYC 1', title: 'Psychology', units: 4, kind: 'ge', icon: 'heart', bg: '#FCE4E2', color: '#B4413A', ink: '#fff',
-    prof: 'Hannah Cho', ini: 'HC', friends: 2, desc: 'A tour of how people think, feel, learn and change.',
-    prereqs: [],
-    secs: [mkSec('A00', 'MWF', '14:00', '14:50', 'YORK 2722', 60), mkSec('B00', 'TuTh', '17:00', '18:20', 'YORK 2622', 35)] },
-  { id: 'MUS4', code: 'MUS 4', title: 'Introduction to Western Music', units: 4, kind: 'ge', icon: 'music', bg: '#F1E8FB', color: '#6B4BA1', ink: '#fff',
-    prof: 'Elena Varga', ini: 'EV', friends: 0, desc: 'Listen closely to music from chant to film scores.',
-    prereqs: [],
-    secs: [mkSec('A00', 'TuTh', '11:00', '12:20', 'CPMC 127', 25), mkSec('B00', 'MWF', '15:00', '15:50', 'CPMC 133', 10)] },
-  { id: 'ECON1', code: 'ECON 1', title: 'Principles of Microeconomics', units: 4, kind: 'elective', icon: 'chart', bg: '#FFF4CC', color: '#8A6D00', ink: '#fff',
-    prof: 'Marcus Bell', ini: 'MB', friends: 1, desc: 'Supply, demand and how people and firms make choices.',
-    prereqs: [],
-    secs: [mkSec('A00', 'MWF', '12:00', '12:50', 'PETER 108', 50)] },
-  { id: 'PHYS2BL', code: 'PHYS 2BL', title: 'Physics Lab: Electricity', units: 2, kind: 'lab', icon: 'flask', bg: '#E0F2F3', color: '#0E7C86', ink: '#fff',
-    prof: 'Owen Park', ini: 'OP', friends: 1, desc: 'Hands-on circuits and measurement in a weekly three-hour lab.',
-    prereqs: [['PHYS 2B', 1]],
-    secs: [mkSec('A00', 'W', '14:00', '16:50', 'MAYER 2702', 6), mkSec('B00', 'Th', '13:00', '15:50', 'MAYER 2702', 14)] },
-  { id: 'CSE110', code: 'CSE 110', title: 'Software Engineering', units: 4, kind: 'major', icon: 'code', bg: '#EEF1F7', color: '#33445E', ink: '#fff',
-    prof: 'Ravi Shah', ini: 'RS', friends: 5, desc: 'Build software as a team using agile methods and testing.',
-    prereqs: [['CSE 100', 0]],
-    secs: [mkSec('A00', 'TuTh', '14:00', '15:20', 'CENTR 109', 20)] },
+  { id: 'CSE100', code: 'CSE 100', title: 'Advanced Data Structures', units: 4, kind: 'major', icon: 'code', bg: '#FFF4CC', color: '#182B49', ink: '#fff', friends: 2,
+    desc: 'Trees, graphs, priority queues and hash tables, implemented in C++.', prereqs: [['CSE 12', 1], ['CSE 21 or MATH 154', 1], ['CSE 15L or CSE 29', 1]],
+    secs: [mkSec('A01', 'MWF', '13:00', '13:50', 'WLH 2005', 8, 'DW'), mkSec('B01', 'TuTh', '9:30', '10:50', 'CENTR 115', 15, 'JG'), mkSec('C01', 'MWF', '16:00', '16:50', 'WLH 2001', 0, 'DW', 11)] },
+  { id: 'COGS187B', code: 'COGS 187B', title: 'Interaction Design Studio', units: 4, kind: 'major', icon: 'brain', bg: '#E6F0F7', color: '#00629B', ink: '#fff', friends: 3,
+    desc: 'Prototype, test and iterate on real interfaces with a small team.', prereqs: [['COGS 187A', 1]],
+    secs: [mkSec('A00', 'MWF', '11:00', '11:50', 'CSB 001', 12, 'MO'), mkSec('B00', 'TuTh', '14:00', '15:20', 'CSB 002', 20, 'TK')] },
+  { id: 'COGS120', code: 'COGS 120', title: 'Interaction Design', units: 4, kind: 'major', icon: 'brain', bg: '#E6F0F7', color: '#0B4F7A', ink: '#fff', friends: 6,
+    desc: 'Needfinding, prototyping and usability testing for web and mobile apps.', prereqs: [['COGS 1 or DSGN 1', 1]],
+    secs: [mkSec('A00', 'TuTh', '11:00', '12:20', 'CSB 001', 0, 'JW', 7), mkSec('B00', 'MW', '15:30', '16:50', 'CSB 002', 0, 'JW', 15)] },
+  { id: 'CSE101', code: 'CSE 101', title: 'Design and Analysis of Algorithms', units: 4, kind: 'major', icon: 'code', bg: '#FFF4CC', color: '#2A3F63', ink: '#fff', friends: 1,
+    desc: 'Greedy, divide and conquer, dynamic programming and graph algorithms.', prereqs: [['CSE 21', 1], ['CSE 12', 1]],
+    secs: [mkSec('A00', 'MWF', '15:00', '15:50', 'CENTR 105', 0, 'NP', 22), mkSec('B00', 'TuTh', '15:30', '16:50', 'PCYNH 106', 11, 'DH')] },
+  { id: 'MATH18', code: 'MATH 18', title: 'Linear Algebra', units: 4, kind: 'major', icon: 'sigma', bg: '#E3F3EA', color: '#1E7A4C', ink: '#fff', friends: 0,
+    desc: 'Matrices, vector spaces, eigenvalues and how they are used.', prereqs: [['MATH 20A', 1]],
+    secs: [mkSec('A00', 'MWF', '10:00', '10:50', 'CENTR 101', 30, 'PN'), mkSec('B00', 'TuTh', '12:30', '13:50', 'APM 2402', 4, 'DH')] },
+  { id: 'MATH20C', code: 'MATH 20C', title: 'Calculus and Analytic Geometry', units: 4, kind: 'major', icon: 'sigma', bg: '#E3F3EA', color: '#2F6B4F', ink: '#fff', friends: 2,
+    desc: 'Vectors, partial derivatives and multiple integrals.', prereqs: [['MATH 20B', 1]],
+    secs: [mkSec('A00', 'MWF', '12:00', '12:50', 'GH 242', 25, 'GS'), mkSec('B00', 'TuTh', '14:00', '15:20', 'APM 2301', 0, 'PN', 4)] },
+  { id: 'CSE110', code: 'CSE 110', title: 'Software Engineering', units: 4, kind: 'major', icon: 'code', bg: '#EEF1F7', color: '#33445E', ink: '#fff', friends: 5,
+    desc: 'Build software as a team using agile methods and testing.', prereqs: [['CSE 100', 0]],
+    secs: [mkSec('A00', 'TuTh', '14:00', '15:20', 'CENTR 109', 20, 'RS')] },
+  { id: 'LIGN101', code: 'LIGN 101', title: 'Introduction to the Study of Language', units: 4, kind: 'ge', icon: 'book', bg: '#FFF4CC', color: '#FFCD00', ink: '#182B49', friends: 1,
+    desc: "How sounds, words and sentences work across the world's languages.", prereqs: [],
+    secs: [mkSec('A00', 'TuTh', '11:00', '12:20', 'PCYNH 109', 3, 'LR'), mkSec('B00', 'MWF', '15:00', '15:50', 'PCYNH 120', 18, 'AB')] },
+  { id: 'PSYC1', code: 'PSYC 1', title: 'Psychology', units: 4, kind: 'ge', icon: 'heart', bg: '#FCE4E2', color: '#B4413A', ink: '#fff', friends: 2,
+    desc: 'A tour of how people think, feel, learn and change.', prereqs: [],
+    secs: [mkSec('A00', 'MWF', '14:00', '14:50', 'YORK 2722', 60, 'HC'), mkSec('B00', 'TuTh', '17:00', '18:20', 'YORK 2622', 35, 'HC')] },
+  { id: 'MUS4', code: 'MUS 4', title: 'Introduction to Western Music', units: 4, kind: 'ge', icon: 'music', bg: '#F1E8FB', color: '#6B4BA1', ink: '#fff', friends: 0,
+    desc: 'Listen closely to music from chant to film scores.', prereqs: [],
+    secs: [mkSec('A00', 'TuTh', '11:00', '12:20', 'CPMC 127', 25, 'EV'), mkSec('B00', 'MWF', '15:00', '15:50', 'CPMC 133', 10, 'EV')] },
+  { id: 'POLI10', code: 'POLI 10', title: 'Introduction to American Politics', units: 4, kind: 'ge', icon: 'book', bg: '#E6EEF8', color: '#4A5A8C', ink: '#fff', friends: 1,
+    desc: 'How elections, Congress, courts and the presidency really work.', prereqs: [],
+    secs: [mkSec('A00', 'TuTh', '9:30', '10:50', 'SOLIS 107', 40, 'IF'), mkSec('B00', 'MWF', '13:00', '13:50', 'SOLIS 104', 0, 'IF', 9)] },
+  { id: 'CHEM6A', code: 'CHEM 6A', title: 'General Chemistry I', units: 4, kind: 'ge', icon: 'flask', bg: '#E0F2F3', color: '#145C63', ink: '#fff', friends: 3,
+    desc: 'Atoms, bonding and reactions, with weekly problem sets.', prereqs: [],
+    secs: [mkSec('A00', 'MWF', '9:00', '9:50', 'GH 242', 80, 'CM'), mkSec('B00', 'TuTh', '12:30', '13:50', 'YORK 2722', 30, 'CM')] },
+  { id: 'COGS108', code: 'COGS 108', title: 'Data Science in Practice', units: 4, kind: 'elective', icon: 'chart', bg: '#E6EEF8', color: '#3B5378', ink: '#fff', friends: 4,
+    desc: 'Ask questions with data in Python, from cleaning to sharing results.', prereqs: [['COGS 18 or CSE 8B', 1]],
+    secs: [mkSec('A00', 'TuTh', '15:30', '16:50', 'WLH 2001', 40, 'SL'), mkSec('B00', 'MWF', '9:00', '9:50', 'WLH 2001', 22, 'SL'), mkSec('C00', 'W', '18:00', '20:50', 'CENTR 119', 30, 'SL')] },
+  { id: 'DSC10', code: 'DSC 10', title: 'Principles of Data Science', units: 4, kind: 'elective', icon: 'chart', bg: '#E6EEF8', color: '#25507A', ink: '#fff', friends: 2,
+    desc: 'Your first data science class: tables, visualization and simulation.', prereqs: [],
+    secs: [mkSec('A00', 'MWF', '10:00', '10:50', 'CENTR 115', 45, 'LT'), mkSec('B00', 'TuTh', '11:00', '12:20', 'CENTR 119', 2, 'LT')] },
+  { id: 'ECON1', code: 'ECON 1', title: 'Principles of Microeconomics', units: 4, kind: 'elective', icon: 'chart', bg: '#FFF4CC', color: '#8A6D00', ink: '#fff', friends: 1,
+    desc: 'Supply, demand and how people and firms make choices.', prereqs: [],
+    secs: [mkSec('A00', 'MWF', '12:00', '12:50', 'PETER 108', 50, 'MB'), mkSec('B00', 'TuTh', '9:30', '10:50', 'PETER 110', 0, 'RM', 2)] },
+  { id: 'VIS60', code: 'VIS 60', title: 'Introduction to Digital Photography', units: 4, kind: 'elective', icon: 'heart', bg: '#F1E8FB', color: '#7A3E8C', ink: '#fff', friends: 2,
+    desc: 'Composition, light and editing, with weekly photo critiques.', prereqs: [],
+    secs: [mkSec('A00', 'TuTh', '12:30', '13:50', 'VAF 228', 0, 'KA', 3), mkSec('B00', 'F', '10:00', '12:50', 'VAF 228', 9, 'KA')] },
+  { id: 'BILD1', code: 'BILD 1', title: 'The Cell', units: 4, kind: 'elective', icon: 'flask', bg: '#E3F3EA', color: '#3E7A2E', ink: '#fff', friends: 0,
+    desc: 'Cell structure, metabolism and genetics.', prereqs: [],
+    secs: [mkSec('A00', 'MWF', '11:00', '11:50', 'YORK 2722', 60, 'YO'), mkSec('B00', 'TuTh', '15:30', '16:50', 'YORK 2622', 6, 'YO')] },
+  { id: 'PHYS2BL', code: 'PHYS 2BL', title: 'Physics Lab: Electricity', units: 2, kind: 'lab', icon: 'flask', bg: '#E0F2F3', color: '#0E7C86', ink: '#fff', friends: 1,
+    desc: 'Hands-on circuits and measurement in a weekly three-hour lab.', prereqs: [['PHYS 2B', 1]],
+    secs: [mkSec('A00', 'W', '14:00', '16:50', 'MAYER 2702', 6, 'OP'), mkSec('B00', 'Th', '13:00', '15:50', 'MAYER 2702', 14, 'OP'), mkSec('C00', 'F', '13:00', '15:50', 'MAYER 2702', 0, 'OP', 5)] },
 ];
 const COURSE = Object.fromEntries(CATALOG.map((c) => [c.id, c]));
 const KIND = { major: 'Major req', ge: 'GE', elective: 'Elective', lab: 'Lab' };
@@ -267,11 +307,28 @@ function resetStore() {
   STORE = {
     goal: 16, wants: { major: true, ge: false, elective: true, lab: false }, alerts: true, remind: true,
     week: { hours: [[10, 17], [10, 17], [10, 17], [10, 17], [10, 17]], off: [false, false, false, false, false], sel: 0, added: ['work'] },
-    plan: [], enrolled: [], planTouched: false,
+    plans: [{ name: 'Plan 1', items: [] }], pi: 0, enrolled: [], planTouched: false, sort: 'match',
     f: { inHours: true, prereq: true, open: false, major: false }, q: '', openId: null, pick: {},
     day: 0, status: 'all', swap: null, sheet: null, skip: {}, result: null, detail: null, flash: null,
   };
+  Object.defineProperty(STORE, 'plan', { get() { return this.plans[this.pi].items; }, set(v) { this.plans[this.pi].items = v; } });
   STORE.plan = buildStarter();
+}
+const fills = (s) => s.seats <= 4;   // full sections, plus nearly-full ones that fill while booking (scripted)
+const fillPos = (s) => (s.seats === 0 ? s.wait + 1 : Math.max(1, s.seats - 1));
+function waitOdds(pos) {
+  return pos <= 3 ? 'Good odds: a few spots usually clear in week 1' : pos <= 10 ? 'Fair odds: about half of these spots usually clear' : 'Long shot: add a backup class too';
+}
+const topProf = (c) => c.secs.map((x) => PROFS[x.prof]).sort((a, b) => b.r - a.r)[0];
+function newPlan(copy) {
+  const S = STORE, n = S.plans.length + 1;
+  S.plans.push({ name: 'Plan ' + n, items: copy ? S.plan.map((x) => ({ ...x })) : [] });
+  S.pi = S.plans.length - 1; S.planTouched = true;
+  toast(copy ? 'Copied into Plan ' + n + '. Try a different mix.' : 'Started Plan ' + n); refresh();
+}
+function deletePlan() {
+  const S = STORE, name = S.plans[S.pi].name;
+  S.plans.splice(S.pi, 1); S.pi = Math.max(0, S.pi - 1); toast(name + ' deleted'); refresh();
 }
 
 // ---------- rules ----------
@@ -303,6 +360,7 @@ function clashWith(id, s, ignore = []) {
 function secState(c, s, ignore = []) {
   const clash = clashWith(c.id, s, ignore);
   if (clash) return { cls: 'bad', text: 'Clashes with ' + COURSE[clash].code, clash };
+  if (s.seats === 0) return { cls: 'bad', text: 'Full · ' + s.wait + ' waiting', full: true };
   const why = outsideWhy(s); if (why) return { cls: 'wait', text: why };
   if (s.seats <= 5) return { cls: 'bad', text: s.seats + ' seats left', low: true };
   return { cls: 'ok', text: s.seats + ' seats' };
@@ -369,28 +427,29 @@ function bookNow() {
   const pick = STORE.plan.filter((p) => !STORE.skip[p.id]);
   const order = pick.slice().sort((a, b) => secOf(a.id, a.sec).seats - secOf(b.id, b.sec).seats);   // fullest first
   const res = order.map((p) => {
-    const s = secOf(p.id, p.sec), fills = s.seats <= 4;   // scripted: the nearly-full sections fill while booking
-    return { id: p.id, sec: p.sec, status: fills ? 'waitlist' : 'booked', pos: fills ? Math.max(1, s.seats - 1) : 0 };
+    const s = secOf(p.id, p.sec), f = fills(s);
+    return { id: p.id, sec: p.sec, status: f ? 'waitlist' : 'booked', pos: f ? fillPos(s) : 0, full: s.seats === 0 };
   });
   STORE.enrolled.push(...res.map((r) => ({ ...r })));
-  STORE.plan = STORE.plan.filter((p) => STORE.skip[p.id]);
+  STORE.plans.forEach((pl) => { pl.items = pl.items.filter((p) => !res.some((r) => r.id === p.id)); });   // booked classes leave every plan
   STORE.skip = {}; STORE.result = res;
 }
 function doSwap() {
   const sw = STORE.swap; if (!sw || !sw.to) return;
   const i = STORE.enrolled.findIndex((e) => e.id === sw.from), from = STORE.enrolled[i];
   const ts = secOf(sw.to.id, sw.to.sec), fc = COURSE[sw.from], tc = COURSE[sw.to.id];
-  if (ts.seats <= 4) {
+  if (fills(ts)) {
     if (sw.to.id === sw.from) STORE.flash = tc.code + ' ' + ts.id + ' filled up. You kept your seat in ' + from.sec + '.';
     else {
-      STORE.enrolled.push({ id: tc.id, sec: ts.id, status: 'waitlist', pos: Math.max(1, ts.seats - 1), swapFor: fc.id });
-      STORE.flash = tc.code + ' filled up. You kept ' + fc.code + ' and joined the waitlist.';
+      STORE.enrolled.push({ id: tc.id, sec: ts.id, status: 'waitlist', pos: fillPos(ts), swapFor: fc.id });
+      STORE.flash = (ts.seats === 0 ? tc.code + ' is full.' : tc.code + ' filled up.') + ' You kept ' + fc.code + ' and joined the waitlist at #' + fillPos(ts) + '.';
     }
   } else {
     STORE.enrolled.splice(i, 1, { id: tc.id, sec: ts.id, status: 'booked' });
     STORE.enrolled.forEach((x) => { if (x.swapFor === fc.id) delete x.swapFor; });
     STORE.flash = sw.to.id === sw.from ? 'Moved to ' + fc.code + ' ' + ts.id : 'Swapped ' + fc.code + ' for ' + tc.code;
   }
+  STORE.plans.forEach((pl) => { pl.items = pl.items.filter((p) => !inEnr(p.id)); });
   STORE.swap = null;
 }
 
@@ -399,7 +458,7 @@ const I = {
   back: '<path d="M15 5l-7 7 7 7"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>', plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>', bolt: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>',
   swap: '<path d="M4 8h14l-4-4M20 16H6l4 4"/>', trash: '<path d="M5 7h14M10 7V5h4v2M7 7l1 12h8l1-12"/>', chevD: '<path d="M6 9l6 6 6-6"/>', chevU: '<path d="M6 15l6-6 6 6"/>',
-  chevR: '<path d="M9 5l7 7-7 7"/>', arrowD: '<path d="M12 5v14M6 13l6 6 6-6"/>', search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>', menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  chevR: '<path d="M9 5l7 7-7 7"/>', star: '<path fill="currentColor" stroke="none" d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/>', arrowD: '<path d="M12 5v14M6 13l6 6 6-6"/>', search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>', menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   lock: '<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', cal: '<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   share: '<path d="M12 3v12M7 8l5-5 5 5M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
@@ -433,7 +492,32 @@ const note = (text, tone = 'warn') => {
 };
 const slide = (label, href, disabled) => `<a href="#${href}" aria-label="${label}" ${disabled ? 'data-disabled="1" ' : ''}style="width: 100%; box-sizing: border-box; display: flex; align-items: center; gap: 14px; background: #fff; border-radius: 999px; padding: 6px; box-shadow: 0 8px 28px rgba(24,43,73,.10);${disabled ? ' opacity: .55;' : ''}"><span style="width: 56px; height: 56px; flex: none; border-radius: 50%; background: #182B49; color: #FFCD00; display: flex; align-items: center; justify-content: center">${svg('check', 24, '#FFCD00', 2.6)}</span><span style="flex: 1; font-size: 17px; font-weight: 600; color: #182B49">${label}</span><span aria-hidden="true" style="display: flex; padding-right: 16px; color: #182B49"><svg width="34" height="20" viewBox="0 0 34 20" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l6 6-6 6" stroke="#C9D2E0"></path><path d="M14 4l6 6-6 6" stroke="#8A9AB3"></path><path d="M24 4l6 6-6 6" stroke="#182B49"></path></svg></span></a>`;
 const toggle = (on, val, fn, label, sub) => `<button ${on(fn)} role="switch" aria-checked="${val}" style="display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:8px 0"><span style="flex:1;line-height:1.3"><span style="display:block;font-size:15px;font-weight:600">${label}</span>${sub ? `<span style="display:block;font-size:12px;color:#5B6B82">${sub}</span>` : ''}</span><span style="width:50px;height:30px;border-radius:999px;background:${val ? '#182B49' : '#DDE3EC'};position:relative;flex:none;transition:background .2s"><span style="position:absolute;top:3px;left:${val ? 23 : 3}px;width:24px;height:24px;border-radius:50%;background:${val ? '#FFCD00' : '#fff'};transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)"></span></span></button>`;
-const sheetWrap = (on, inner) => `<div ${on(closeSheet)} style="position:absolute;inset:0;background:rgba(24,43,73,.45);z-index:10;animation:fade .2s"></div><div role="dialog" style="position:absolute;left:0;right:0;bottom:0;z-index:11;background:#EEF1F7;border-radius:32px 32px 0 0;padding:12px 20px 30px;display:flex;flex-direction:column;gap:12px;animation:up .25s ease-out;box-shadow:0 -10px 30px rgba(24,43,73,.2)"><div style="width:44px;height:5px;border-radius:3px;background:#C9D2E0;align-self:center"></div>${inner}</div>`;
+const STAR = '<path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/>';
+const starRow = (fill, size) => Array.from({ length: 5 }, () => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${fill}" aria-hidden="true" style="flex:none">${STAR}</svg>`).join('');
+const stars = (r, size = 14) => `<span role="img" aria-label="${r.toFixed(1)} out of 5 stars" style="position:relative;display:inline-flex;line-height:0;flex:none"><span style="display:inline-flex;gap:1px">${starRow('#DDE3EC', size)}</span><span style="position:absolute;left:0;top:0;overflow:hidden;width:${(r / 5) * 100}%;display:inline-flex;gap:1px">${starRow('#F2A900', size)}</span></span>`;
+const rTone = (r) => (r >= 4 ? ['#E3F3EA', '#17603D'] : r >= 3.3 ? ['#FFF1CC', '#7A5000'] : ['#FCE4E2', '#A1221B']);
+const miniRating = (pid) => { const p = PROFS[pid], t = rTone(p.r); return `<span style="display:inline-flex;align-items:center;gap:3px;background:${t[0]};color:${t[1]};border-radius:8px;padding:1px 6px;font-size:11px;font-weight:800">${svg('star', 10, 'none')}${p.r.toFixed(1)}</span>`; };
+function distFor(r) {
+  const w = [1, 2, 3, 4, 5].map((k) => Math.exp(-((k - r) ** 2) / 0.9)), t = w.reduce((a, b) => a + b, 0);
+  const out = {}; w.forEach((v, i) => { out[i + 1] = Math.round((v / t) * 100); }); return out;
+}
+function profSheet(on) {
+  const sh = STORE.sheet, pid = sh.prof, p = PROFS[pid], dist = distFor(p.r), t = rTone(p.r);
+  const teaches = CATALOG.filter((c) => c.secs.some((x) => x.prof === pid)).map((c) => c.code + ' ' + c.secs.filter((x) => x.prof === pid).map((x) => x.id).join('/')).join(', ');
+  const tile = (big, small) => `<div style="flex:1;background:#fff;border-radius:16px;padding:10px;text-align:center;line-height:1.2"><div style="font-size:19px;font-weight:800">${big}</div><div style="font-size:11px;color:#5B6B82;margin-top:2px">${small}</div></div>`;
+  const reviews = p.reviews.map(([r, term, g, text]) => `<div style="background:#fff;border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:6px"><div style="display:flex;align-items:center;gap:8px">${stars(r, 13)}<span style="font-size:12px;color:#5B6B82;flex:1">${term}</span><span style="font-size:12px;font-weight:700;color:#5B6B82">Grade ${g}</span></div><div style="font-size:14px;line-height:1.45;color:#33445E">“${text}”</div></div>`).join('');
+  return sheetWrap(on, `<div style="display:flex;align-items:center;gap:12px"><span style="width:52px;height:52px;border-radius:50%;background:#182B49;color:#FFCD00;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none">${pid}</span><div style="flex:1;line-height:1.25"><div style="font-size:21px;font-weight:800">Prof. ${p.name}</div><div style="font-size:12px;color:#5B6B82">Teaches ${teaches} this quarter</div></div><button ${on(closeSheet)} class="ib" aria-label="Close" style="width:40px;height:40px">${svg('close', 18)}</button></div>
+<div style="display:flex;gap:16px;align-items:center;background:#fff;border-radius:20px;padding:14px 16px">
+<div style="text-align:center;line-height:1.1"><div style="font-size:42px;font-weight:800;color:${t[1]}">${p.r.toFixed(1)}</div><div style="margin:4px 0">${stars(p.r, 15)}</div><div style="font-size:12px;color:#5B6B82">${p.n} reviews</div></div>
+<div style="flex:1;display:flex;flex-direction:column;gap:5px">${[5, 4, 3, 2, 1].map((k) => `<div style="display:flex;align-items:center;gap:6px;font-size:12px;color:#5B6B82"><span style="width:8px">${k}</span><div style="flex:1;height:7px;border-radius:4px;background:#EEF1F7"><div style="width:${dist[k]}%;height:100%;border-radius:4px;background:#F2A900"></div></div><span style="width:30px;text-align:right">${dist[k]}%</span></div>`).join('')}</div>
+</div>
+<div style="display:flex;gap:8px">${tile(p.again + '%', 'would take again')}${tile(p.diff.toFixed(1) + '<span style="font-size:12px;color:#5B6B82">/5</span>', 'difficulty')}${tile(p.grade, 'average grade')}</div>
+<div style="display:flex;gap:6px;flex-wrap:wrap">${p.tags.map((x) => `<span class="tag plan">${x}</span>`).join('')}</div>
+<div style="font-size:13px;font-weight:700">Recent reviews</div>
+${reviews}
+<div style="font-size:11px;color:#8A9AB3;text-align:center">From verified student course evaluations. Ratings are one input. Check the syllabus too.</div>`);
+}
+const sheetWrap = (on, inner) => `<div ${on(closeSheet)} style="position:absolute;inset:0;background:rgba(24,43,73,.45);z-index:10;animation:fade .2s"></div><div role="dialog" style="position:absolute;left:0;right:0;bottom:0;z-index:11;max-height:790px;background:#EEF1F7;border-radius:32px 32px 0 0;padding:12px 0 0;display:flex;flex-direction:column;gap:10px;animation:up .25s ease-out;box-shadow:0 -10px 30px rgba(24,43,73,.2)"><div style="width:44px;height:5px;border-radius:3px;background:#C9D2E0;align-self:center;flex:none"></div><div class="scroll" style="flex:1;min-height:0;overflow-y:auto;padding:0 20px 30px;display:flex;flex-direction:column;gap:12px">${inner}</div></div>`;
 
 // ---------- shared settings controls (quarter setup + settings) ----------
 function hoursCard(on) {
@@ -492,7 +576,7 @@ function dropSheet(on) {
 <div style="display:flex;gap:10px"><button ${on(closeSheet)} style="${BTN_S};flex:1">Keep it</button><button ${on(() => dropEnrolled(sh.id))} style="${BTN_P};flex:1;background:#A1221B">${wl ? 'Leave waitlist' : 'Drop class'}</button></div>
 ${wl ? '' : `<button ${on(() => openSheet({ type: 'swap', id: sh.id, enrolled: true }))} style="font-size:15px;font-weight:700;color:#00629B;padding:6px">Swap instead</button>`}`);
 }
-const sheets = (on) => !STORE.sheet ? '' : STORE.sheet.type === 'swap' ? swapSheet(on) : dropSheet(on);
+const sheets = (on) => !STORE.sheet ? '' : STORE.sheet.type === 'swap' ? swapSheet(on) : STORE.sheet.type === 'prof' ? profSheet(on) : dropSheet(on);
 
 // ================= screens =================
 SCREENS['Hifi-Setup'] = { title: 'Hi-fi 3·0 Quarter setup', view(on) {
@@ -560,7 +644,7 @@ SCREENS['Hifi-Home'] = { title: 'Hi-fi 3A Plan Home', view(on) {
 <div class="card" style="padding:20px;position:relative;overflow:hidden;display:flex;flex-direction:column;gap:6px">
 <img src="${IMG.home}" alt="" style="position:absolute;right:-6px;top:4px;width:140px;height:140px;object-fit:contain">
 <div style="display:flex;align-items:center;gap:6px;font-size:13px;color:#5B6B82;font-weight:500"><span style="width:8px;height:8px;border-radius:50%;background:#1E9E5A"></span>First Pass open · 2d 4h left</div>
-<div style="font-size:26px;font-weight:800;line-height:1.1;max-width:200px">Winter Plan 1</div>
+<div style="font-size:26px;font-weight:800;line-height:1.1;max-width:200px">Winter ${S.plans[S.pi].name}</div>
 <div style="font-size:15px;color:#33445E">${plural(S.plan.length, 'class')} planned${booked ? ' · ' + booked + ' booked' : ''}</div>
 <div style="font-size:13px;color:#5B6B82;margin-top:8px;max-width:190px">${totalU} of ${FULLTIME} units for full-time</div>
 <div style="width:190px;height:6px;border-radius:3px;background:#E3E8F0;position:relative"><div style="width:${pct}%;height:100%;border-radius:3px;background:#182B49"></div><span style="position:absolute;left:calc(${pct}% - 7px);top:-4px;width:14px;height:14px;border-radius:50%;background:#FFCD00;border:2px solid #182B49;box-sizing:border-box"></span></div>
@@ -577,16 +661,19 @@ ${scroll(tl, 30)}`);
 function courseCard(c, on) {
   const S = STORE, open = S.openId === c.id, p = inPlan(c.id), e = inEnr(c.id), ok = prereqOk(c);
   const ignore = S.swap ? [S.swap.from] : [];
-  const status = e ? (e.status === 'booked' ? tag('ok', 'Booked', 'check') : tag('wait', 'Waitlist', 'clock')) : p ? tag('plan', 'In plan', 'check') : !ok ? tag('bad', 'Prereq missing', 'lock') : '';
+  const allFull = c.secs.every((x) => x.seats === 0);
+  const status = e ? (e.status === 'booked' ? tag('ok', 'Booked', 'check') : tag('wait', 'Waitlist', 'clock')) : p ? tag('plan', 'In plan', 'check') : !ok ? tag('bad', 'Prereq missing', 'lock') : allFull ? tag('bad', 'Full · waitlist open', 'clock') : '';
+  const tp = topProf(c);
   const best = c.secs.find(fitsHours) || c.secs[0];
   const head = `<button ${on(() => { S.openId = open ? null : c.id; refresh(); })} aria-expanded="${open}" style="display:flex;align-items:center;gap:12px;width:100%;text-align:left">${badge(c, 48)}<span style="flex:1;line-height:1.2;min-width:0"><span style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span style="font-size:19px;font-weight:800">${c.code}</span>${status}</span><span style="display:block;font-size:13px;color:#5B6B82;margin-top:2px">${c.title} · ${c.units} units</span></span><span style="width:36px;height:36px;border-radius:50%;background:#F1F4F9;display:flex;align-items:center;justify-content:center;flex:none">${svg(open ? 'chevU' : 'chevD', 18)}</span></button>`;
-  if (!open) return `<div class="card" style="padding:14px 16px;display:flex;flex-direction:column;gap:8px">${head}<div style="display:flex;gap:8px;align-items:center;padding-left:60px">${tag('plan', KIND[c.kind])}<span style="font-size:12px;color:#5B6B82">${plural(c.secs.length, 'section')} · ${best.dayStr} ${hm(best.start)}</span></div></div>`;
+  if (!open) return `<div class="card" style="padding:14px 16px;display:flex;flex-direction:column;gap:8px">${head}<div style="display:flex;gap:8px;align-items:center;padding-left:60px">${tag('plan', KIND[c.kind])}<span style="font-size:12px;color:#5B6B82;flex:1">${plural(c.secs.length, 'section')} · ${best.dayStr} ${hm(best.start)}</span><span style="display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700">${stars(tp.r, 11)}${tp.r.toFixed(1)}</span></div></div>`;
   const chosen = S.pick[c.id] || (e && e.sec) || (p && p.sec) || (c.secs.find((s) => fitsHours(s) && !clashWith(c.id, s, ignore)) || c.secs[0]).id;
   const rows = c.secs.map((s) => { const st = secState(c, s, ignore), sel = s.id === chosen;
-    return `<button ${on(() => { S.pick[c.id] = s.id; refresh(); })} role="radio" aria-checked="${sel}" style="display:flex;align-items:center;gap:10px;width:100%;text-align:left;box-sizing:border-box;border:${sel ? '2px solid #182B49' : '1.5px dashed #C9D2E0'};border-radius:16px;padding:10px 12px;font-size:13px;${sel ? '' : 'color:#5B6B82'}"><span style="width:18px;height:18px;border-radius:50%;border:2px solid ${sel ? '#182B49' : '#9AA8BD'};display:flex;align-items:center;justify-content:center;flex:none;box-sizing:border-box">${sel ? '<span style="width:8px;height:8px;border-radius:50%;background:#182B49"></span>' : ''}</span><span style="flex:1;line-height:1.35"><b>${s.id}</b> · ${when(s)}<br><span style="font-size:12px;color:#5B6B82">${s.room}</span></span>${tag(st.cls, st.text)}</button>`; }).join('');
-  const s = secOf(c.id, chosen), st = secState(c, s, ignore);
+    return `<button ${on(() => { S.pick[c.id] = s.id; refresh(); })} role="radio" aria-checked="${sel}" style="display:flex;align-items:center;gap:10px;width:100%;text-align:left;box-sizing:border-box;border:${sel ? '2px solid #182B49' : '1.5px dashed #C9D2E0'};border-radius:16px;padding:10px 12px;font-size:13px;${sel ? '' : 'color:#5B6B82'}"><span style="width:18px;height:18px;border-radius:50%;border:2px solid ${sel ? '#182B49' : '#9AA8BD'};display:flex;align-items:center;justify-content:center;flex:none;box-sizing:border-box">${sel ? '<span style="width:8px;height:8px;border-radius:50%;background:#182B49"></span>' : ''}</span><span style="flex:1;line-height:1.4"><b>${s.id}</b> · ${when(s)}<br><span style="font-size:12px;color:#5B6B82;display:inline-flex;align-items:center;gap:5px">${PROFS[s.prof].name.split(' ').pop()} ${miniRating(s.prof)} · ${s.room}</span></span>${tag(st.cls, st.text)}</button>`; }).join('');
+  const s = secOf(c.id, chosen), st = secState(c, s, ignore), pr = PROFS[s.prof];
   return `<div class="card" style="padding:16px;display:flex;flex-direction:column;gap:12px">${head}
-<div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:#F6F8FB;border-radius:18px"><span aria-hidden="true" style="width:36px;height:36px;border-radius:50%;background:#182B49;color:#FFCD00;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none">${c.ini}</span><div style="flex:1;line-height:1.25"><div style="font-size:14px;font-weight:700">Prof. ${c.prof}</div><div style="font-size:12px;color:#5B6B82">${c.friends ? plural(c.friends, 'friend') + ' taking this' : 'Rated 4.2 / 5 by students'}</div></div>${tag('plan', KIND[c.kind])}</div>
+<button ${on(() => openSheet({ type: 'prof', prof: s.prof }))} aria-label="See reviews for Prof. ${pr.name}" style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:#F6F8FB;border-radius:18px;width:100%;text-align:left"><span aria-hidden="true" style="width:40px;height:40px;border-radius:50%;background:#182B49;color:#FFCD00;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none">${s.prof}</span><span style="flex:1;line-height:1.3;min-width:0"><span style="display:block;font-size:14px;font-weight:700">Prof. ${pr.name}</span><span style="display:flex;align-items:center;gap:5px;margin:2px 0"><b style="font-size:13px">${pr.r.toFixed(1)}</b>${stars(pr.r, 13)}<span style="font-size:12px;color:#5B6B82">(${pr.n})</span></span><span style="display:block;font-size:12px;color:#5B6B82">${pr.again}% would take again · difficulty ${pr.diff.toFixed(1)}</span></span><span style="font-size:12px;font-weight:700;color:#00629B;display:flex;align-items:center;flex:none">Reviews${svg('chevR', 14)}</span></button>
+<div style="display:flex;gap:6px;flex-wrap:wrap">${tag('plan', KIND[c.kind])}${c.friends ? tag('plan', plural(c.friends, 'friend') + ' taking it') : ''}</div>
 <div style="font-size:13px;line-height:1.45;color:#33445E">${c.desc}</div>
 ${c.prereqs.length ? `<div style="display:flex;flex-direction:column;gap:6px"><div style="font-size:13px;font-weight:700">Prerequisites</div><div style="display:flex;gap:6px;flex-wrap:wrap">${c.prereqs.map(([n, m]) => tag(m ? 'ok' : 'bad', n + (m ? '' : ' · not taken'), m ? 'check' : 'lock')).join('')}</div></div>` : ''}
 <div style="display:flex;flex-direction:column;gap:6px"><div style="font-size:13px;font-weight:700">Pick a section</div>${rows}</div>
@@ -610,25 +697,30 @@ function cardAction(c, s, st, p, e, ok, on) {
     if (st.clash) return B('Clashes with ' + COURSE[st.clash].code, null, BTN_S);
     return B(svg('swap', 16) + ' Switch to ' + s.id, () => { p.sec = s.id; S.planTouched = true; toast(c.code + ' switched to ' + s.id); refresh(); });
   }
+  const add = () => { S.plan.push({ id: c.id, sec: s.id }); S.planTouched = true; toast(s.seats === 0 ? c.code + ' added. You join the waitlist when you book.' : c.code + ' added to your plan'); refresh(); };
   if (st.clash) {
     const t = st.clash, te = inEnr(t);
     return B(svg('swap', 16) + ' Swap out ' + COURSE[t].code + ' for this', () => {
       if (te) { S.swap = { from: t, enrolled: true, to: { id: c.id, sec: s.id }, back: 'Hifi-Search' }; go('Hifi-Swap'); }
       else { replacePlan(t, { id: c.id, sec: s.id }); toast('Swapped ' + COURSE[t].code + ' for ' + c.code); refresh(); }
-    });
+    }) + `<button ${on(add)} style="font-size:13px;font-weight:700;color:#5B6B82;padding:2px;margin-top:-4px;text-decoration:underline">Add both anyway and decide later</button>`;
   }
-  return B('+ Add to plan', () => { S.plan.push({ id: c.id, sec: s.id }); S.planTouched = true; toast(c.code + ' added to your plan'); refresh(); });
+  if (s.seats === 0) return B(svg('clock', 16) + " Join waitlist · you'd be #" + (s.wait + 1), add) + `<div style="font-size:12px;color:#5B6B82;text-align:center;margin-top:-4px">${waitOdds(s.wait + 1)}</div>`;
+  return B('+ Add to plan', add);
 }
 
 SCREENS['Hifi-Search'] = { title: 'Hi-fi 3B Search classes', view(on) {
   const S = STORE, sw = S.swap, q = S.q.trim().toLowerCase();
-  let list = CATALOG.filter((c) => !q || (c.code + ' ' + c.code.replace(' ', '') + ' ' + c.title + ' ' + c.prof + ' ' + KIND[c.kind]).toLowerCase().includes(q));
+  let list = CATALOG.filter((c) => !q || (c.code + ' ' + c.code.replace(' ', '') + ' ' + c.title + ' ' + c.secs.map((x) => PROFS[x.prof].name).join(' ') + ' ' + KIND[c.kind]).toLowerCase().includes(q));
   if (sw) list = list.filter((c) => c.id !== sw.from);
   if (S.f.inHours) list = list.filter((c) => c.secs.some(fitsHours));
   if (S.f.prereq) list = list.filter(prereqOk);
   if (S.f.open) list = list.filter((c) => c.secs.some((s) => s.seats > 5));
   if (S.f.major) list = list.filter((c) => c.kind === 'major');
-  list.sort((a, b) => (S.wants[b.kind] ? 1 : 0) - (S.wants[a.kind] ? 1 : 0));
+  const SORTS = { match: ['Best match', (a, b) => (S.wants[b.kind] ? 1 : 0) - (S.wants[a.kind] ? 1 : 0)], rating: ['Top-rated prof', (a, b) => topProf(b).r - topProf(a).r],
+    seats: ['Most open seats', (a, b) => Math.max(...b.secs.map((x) => x.seats)) - Math.max(...a.secs.map((x) => x.seats))], time: ['Earliest start', (a, b) => Math.min(...a.secs.map((x) => x.start)) - Math.min(...b.secs.map((x) => x.start))] };
+  list.sort(SORTS[S.sort][1]);
+  const sortSel = `<label style="display:inline-flex;align-items:center;gap:2px;font-weight:600;color:#182B49;position:relative">Sort:<select ${on((e) => { S.sort = e.target.value; refresh(); }, 'input')} aria-label="Sort classes" style="appearance:none;-webkit-appearance:none;border:0;background:none;font:inherit;font-weight:700;color:#182B49;padding:0 16px 0 2px;cursor:pointer">${Object.entries(SORTS).map(([k, v]) => `<option value="${k}"${S.sort === k ? ' selected' : ''}>${v[0]}</option>`).join('')}</select><span style="position:absolute;right:0;pointer-events:none;display:flex">${svg('chevD', 14)}</span></label>`;
   const chip = (k, label) => `<button ${on(() => { S.f[k] = !S.f[k]; refresh(); })} aria-pressed="${S.f[k]}" class="chip${S.f[k] ? ' on' : ''}" style="padding:8px 14px;font-size:14px;display:inline-flex;align-items:center;gap:4px;white-space:nowrap">${S.f[k] ? svg('check', 14) : ''}${label}</button>`;
   const back = () => { const b = sw ? sw.back || 'Hifi-Plan' : 'Hifi-Home'; S.swap = null; go(b); };
   const banner = sw ? `<div style="display:flex;align-items:center;gap:10px;background:#182B49;color:#fff;border-radius:20px;padding:10px 10px 10px 14px">${svg('swap', 18, '#FFCD00')}<div style="flex:1;line-height:1.25"><div style="font-size:14px;font-weight:700">Swapping out ${COURSE[sw.from].code}</div><div style="font-size:12px;opacity:.75">Open a class and pick a section to swap in</div></div><button ${on(back)} style="background:rgba(255,255,255,.14);color:#fff;border-radius:999px;padding:8px 12px;font-size:13px;font-weight:700">Cancel</button></div>` : '';
@@ -640,12 +732,13 @@ ${backBtn(on, back)}
 </div>
 ${banner}
 <div style="display:flex;gap:8px;flex-wrap:wrap">${chip('inHours', 'In my hours')}${chip('prereq', 'Prereqs met')}${chip('open', 'Open seats')}${chip('major', 'Major req')}</div>
-<div style="font-size:13px;color:#5B6B82;font-weight:500">${list.length} of ${CATALOG.length} classes ${q ? 'match "' + esc(S.q.trim()) + '"' : 'fit your filters'}</div>
+<div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#5B6B82;font-weight:500"><span>${list.length} of ${CATALOG.length} classes ${q ? 'match' : 'fit'}</span>${sortSel}</div>
 ${scroll(cards, 100)}
 <div style="position:absolute;left:16px;right:16px;bottom:18px;display:flex;align-items:center;justify-content:space-between;background:#182B49;color:#fff;border-radius:999px;padding:8px 8px 8px 22px;box-shadow:0 10px 30px rgba(24,43,73,.25)">
 <div style="line-height:1.2"><div style="font-size:15px;font-weight:700">My plan · ${plural(n, 'class')}</div><div style="font-size:12px;opacity:.75">${units(S.plan)} units · ${clashes ? plural(clashes, 'conflict') : 'no conflicts'}</div></div>
 <a href="#Hifi-Plan" style="background:#FFCD00;color:#182B49;border-radius:999px;padding:12px 18px;font-size:15px;font-weight:700">Open plan</a>
-</div>`);
+</div>
+${sheets(on)}`);
 } };
 
 function weekGrid(items) {
@@ -666,11 +759,13 @@ SCREENS['Hifi-Plan'] = { title: 'Hi-fi 3C Plan sheet', view(on) {
   const S = STORE, n = S.plan.length, clashes = planClashes();
   const cards = S.plan.map((p) => { const c = COURSE[p.id], s = secOf(p.id, p.sec), st = secState(c, s);
     return `<div class="card" style="border-radius:22px;padding:12px 14px;display:flex;flex-direction:column;gap:10px;flex:none">
-<div style="display:flex;align-items:center;gap:12px">${badge(c, 40)}<div style="flex:1;line-height:1.25;min-width:0"><div style="font-size:16px;font-weight:800">${c.code} · ${s.id}</div><div style="font-size:12px;color:#5B6B82">${when(s)} · ${c.units} units</div></div>${tag(st.cls, st.low ? 'Low seats' : st.text)}</div>
+<div style="display:flex;align-items:center;gap:12px">${badge(c, 40)}<div style="flex:1;line-height:1.3;min-width:0"><div style="font-size:16px;font-weight:800">${c.code} · ${s.id}</div><div style="font-size:12px;color:#5B6B82">${when(s)} · ${c.units} u</div><button ${on(() => openSheet({ type: 'prof', prof: s.prof }))} style="font-size:12px;color:#5B6B82;display:inline-flex;align-items:center;gap:5px;margin-top:2px">${PROFS[s.prof].name} ${miniRating(s.prof)}</button></div>${st.full ? tag('wait', 'Waitlist #' + (s.wait + 1), 'clock') : tag(st.cls, st.low ? 'Low seats' : st.text)}</div>
 <div style="display:flex;gap:8px;padding-left:52px"><button ${on(() => openSheet({ type: 'swap', id: p.id }))} style="${PILL}">${svg('swap', 15)}Swap</button><button ${on(() => removePlan(p.id))} style="${PILL};color:#A1221B">${svg('trash', 15)}Remove</button></div></div>`; }).join('');
-  const low = S.plan.filter((p) => secOf(p.id, p.sec).seats <= 5);
+  const low = S.plan.filter((p) => { const x = secOf(p.id, p.sec).seats; return x > 0 && x <= 5; });
+  const full = S.plan.filter((p) => secOf(p.id, p.sec).seats === 0);
   const grid = [...S.enrolled.map((e) => ({ ...e, kind: e.status })), ...S.plan.map((p) => ({ ...p, kind: 'planned' }))];
   const notes = (clashes.length ? note(`<b>${COURSE[clashes[0][0]].code} and ${COURSE[clashes[0][1]].code} overlap.</b> Swap one before booking.`, 'bad') : '')
+    + (full.length ? note(`<b>${full.map((p) => COURSE[p.id].code).join(' and ')} ${full.length > 1 ? 'are' : 'is'} full.</b> Booking puts you on the waitlist, so think about a backup.`) : '')
     + (low.length ? note(`<b>${low.map((p) => COURSE[p.id].code).join(' and ')} ${low.length > 1 ? 'are' : 'is'} almost full.</b> We'll book ${low.length > 1 ? 'them' : 'it'} first.`) : '');
   const empty = `<div class="card" style="padding:22px;text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center;flex:none"><div style="font-size:17px;font-weight:800">Your plan is empty</div><div style="font-size:13px;color:#5B6B82">Add classes from search, then book them together.</div></div>`;
   return `<div style="width:390px;height:844px;box-sizing:border-box;background:#8F9AAD;color:#182B49;position:relative;overflow:hidden">
@@ -678,9 +773,10 @@ SCREENS['Hifi-Plan'] = { title: 'Hi-fi 3C Plan sheet', view(on) {
 <div style="position:absolute;left:0;right:0;bottom:0;height:744px;box-sizing:border-box;background:#EEF1F7;border-radius:36px 36px 0 0;padding:12px 20px 24px;display:flex;flex-direction:column;gap:12px">
 <div style="width:44px;height:5px;border-radius:3px;background:#C9D2E0;align-self:center"></div>
 <div style="display:flex;align-items:center;justify-content:space-between">
-<div style="line-height:1.2"><div style="font-size:24px;font-weight:800">My Plan 1</div><div style="font-size:13px;color:#5B6B82">${plural(n, 'class')} · ${units(S.plan)} units · Winter 2027</div></div>
+<div style="line-height:1.2"><div style="font-size:24px;font-weight:800">My ${S.plans[S.pi].name}</div><div style="font-size:13px;color:#5B6B82">${plural(n, 'class')} · ${units(S.plan)} units · Winter 2027</div></div>
 <a href="#Hifi-Home" class="ib" aria-label="Close" style="width:44px;height:44px">${svg('close', 20)}</a>
 </div>
+<div class="scroll" style="display:flex;gap:6px;overflow-x:auto;flex:none;margin:0 -20px;padding:0 20px">${S.plans.map((pl, i) => `<button ${on(() => { S.pi = i; refresh(); })} aria-pressed="${i === S.pi}" class="chip${i === S.pi ? ' on' : ''}" style="padding:7px 12px;font-size:13px;white-space:nowrap;flex:none">${pl.name} · ${pl.items.length}</button>`).join('')}<button ${on(() => newPlan(false))} class="chip" style="padding:7px 12px;font-size:13px;white-space:nowrap;flex:none">+ New</button><button ${on(() => newPlan(true))} class="chip" style="padding:7px 12px;font-size:13px;white-space:nowrap;flex:none">Copy</button>${S.plans.length > 1 ? `<button ${on(deletePlan)} class="chip" style="padding:7px 12px;font-size:13px;white-space:nowrap;flex:none;color:#A1221B">Delete</button>` : ''}</div>
 ${weekGrid(grid)}
 <div class="scroll" style="flex:1;min-height:0;overflow-y:auto;margin:0 -20px;padding:2px 20px 8px;display:flex;flex-direction:column;gap:8px">
 ${n ? cards : empty}
@@ -698,19 +794,21 @@ ${sheets(on)}
 SCREENS['Hifi-Confirm'] = { title: 'Hi-fi 4C Ready to book', view(on) {
   const S = STORE;
   const items = S.plan.slice().sort((a, b) => secOf(a.id, a.sec).seats - secOf(b.id, b.sec).seats);
-  const pick = items.filter((p) => !S.skip[p.id]), u = units(pick), total = bookedUnits() + u;
+  const pick = items.filter((p) => !S.skip[p.id]), u = units(pick), total = bookedUnits() + units(pick.filter((p) => secOf(p.id, p.sec).seats > 0));
   const header = `<div style="display:flex;align-items:center;gap:14px"><a href="#Hifi-Plan" class="ib" aria-label="Back">${svg('back', 22)}</a><div style="font-size:20px;font-weight:800">Ready to book</div></div>`;
   if (!items.length) return page(`${header}<div style="font-size:26px;font-weight:800">Nothing to book yet</div><div style="font-size:15px;color:#5B6B82">Add classes to your plan first.</div><a href="#Hifi-Search" style="${BTN_P}">Search classes</a>`);
-  const firstLow = pick.find((p) => secOf(p.id, p.sec).seats <= 5);
+  const firstLow = pick.find((p) => { const x = secOf(p.id, p.sec).seats; return x > 0 && x <= 5; });
+  const fullPick = pick.filter((p) => secOf(p.id, p.sec).seats === 0);
   const rows = items.map((p) => { const c = COURSE[p.id], s = secOf(p.id, p.sec), skip = !!S.skip[p.id];
-    return `<button ${on(() => { S.skip[p.id] = !skip; refresh(); })} role="checkbox" aria-checked="${!skip}" class="card" style="border-radius:22px;padding:10px 14px;display:flex;align-items:center;gap:12px;width:100%;text-align:left;flex:none;${skip ? 'opacity:.55' : ''}"><span style="width:24px;height:24px;border-radius:7px;box-sizing:border-box;border:2px solid #182B49;background:${skip ? '#fff' : '#182B49'};display:flex;align-items:center;justify-content:center;flex:none">${skip ? '' : svg('check', 15, '#fff', 3)}</span>${badge(c, 38)}<div style="flex:1;line-height:1.25;min-width:0"><div style="font-size:15px;font-weight:800">${c.code}${firstLow && firstLow.id === p.id ? ' · books first' : ''}</div><div style="font-size:12px;color:#5B6B82">${s.id} · ${when(s)} · ${s.seats} seats</div></div><span style="font-size:13px;font-weight:700;color:#5B6B82">${c.units} u</span></button>`; }).join('');
+    return `<button ${on(() => { S.skip[p.id] = !skip; refresh(); })} role="checkbox" aria-checked="${!skip}" class="card" style="border-radius:22px;padding:10px 14px;display:flex;align-items:center;gap:12px;width:100%;text-align:left;flex:none;${skip ? 'opacity:.55' : ''}"><span style="width:24px;height:24px;border-radius:7px;box-sizing:border-box;border:2px solid #182B49;background:${skip ? '#fff' : '#182B49'};display:flex;align-items:center;justify-content:center;flex:none">${skip ? '' : svg('check', 15, '#fff', 3)}</span>${badge(c, 38)}<div style="flex:1;line-height:1.25;min-width:0"><div style="font-size:15px;font-weight:800">${c.code}${s.seats === 0 ? ' · waitlist' : firstLow && firstLow.id === p.id ? ' · books first' : ''}</div><div style="font-size:12px;color:#5B6B82">${s.id} · ${when(s)} · ${s.seats === 0 ? 'full, you\'d be #' + (s.wait + 1) : s.seats + ' seats'}</div></div><span style="font-size:13px;font-weight:700;color:#5B6B82">${c.units} u</span></button>`; }).join('');
   const clashes = planClashes(pick);
   const checks = [
     chk(true, 'Prerequisites met for ' + (pick.length > 2 ? 'all ' + pick.length : pick.length === 2 ? 'both' : 'this class')),
     clashes.length ? chk(false, COURSE[clashes[0][0]].code + ' and ' + COURSE[clashes[0][1]].code + ' overlap') : chk(true, 'No time conflicts'),
     chk(true, 'No holds on your account'),
-    total >= FULLTIME ? chk(true, total + ' units in total · full-time') : warnRow(total + ' units in total · below full-time (' + FULLTIME + ')'),
+    total >= FULLTIME ? chk(true, total + ' guaranteed units · full-time') : warnRow(total + ' guaranteed units · below full-time (' + FULLTIME + ')' + (total < bookedUnits() + u ? '. Waitlisted classes don\'t count yet' : '')),
   ];
+  if (fullPick.length) checks.push(warnRow(fullPick.map((p) => COURSE[p.id].code).join(' and ') + (fullPick.length > 1 ? ' are' : ' is') + " full, so you'll join the waitlist"));
   if (firstLow) checks.push(warnRow(COURSE[firstLow.id].code + ' is almost full, so we book it first'));
   const passed = 2 + (clashes.length ? 0 : 1) + (total >= FULLTIME ? 1 : 0);
   const can = pick.length && !clashes.length;
@@ -733,7 +831,7 @@ SCREENS['Hifi-Done'] = { title: 'Hi-fi 3D Booking result', view(on) {
   if (!r.length) return page(`<div style="font-size:26px;font-weight:800;margin-top:40px">Nothing booked yet</div><a href="#Hifi-Plan" style="${BTN_P}">Open my plan</a>`);
   const b = r.filter((x) => x.status === 'booked'), wl = r.filter((x) => x.status === 'waitlist');
   const rows = r.map((x) => { const c = COURSE[x.id], s = secOf(x.id, x.sec);
-    const right = x.status === 'booked' ? tag('ok', 'Booked', 'check') : `<button ${on(() => { S.detail = x.id; go('Hifi-Detail'); })} class="tag wait">${svg('clock', 13)}Filled up · Waitlist #${x.pos}</button>`;
+    const right = x.status === 'booked' ? tag('ok', 'Booked', 'check') : `<button ${on(() => { S.detail = x.id; go('Hifi-Detail'); })} class="tag wait">${svg('clock', 13)}${x.full ? 'Waitlisted' : 'Filled up'} · #${x.pos}</button>`;
     return `<div class="card" style="border-radius:20px;padding:12px 14px;display:flex;align-items:center;gap:12px;flex:none;${x.status === 'booked' ? '' : 'background:transparent;box-shadow:none;border:1.5px dashed #C9D2E0'}">${badge(c, 36)}<div style="flex:1;line-height:1.25"><div style="font-size:16px;font-weight:800">${c.code}</div><div style="font-size:12px;color:#5B6B82">${s.id} · ${when(s)}</div></div>${right}</div>`; }).join('');
   return page(`<div class="card" style="height:170px;display:flex;align-items:center;justify-content:center;background:#fff;overflow:hidden;flex:none">
 <img src="${IMG.done}" alt="Gold check badge with a graduation cap and confetti" style="width:100%;height:100%;object-fit:contain;padding:10px;box-sizing:border-box">
@@ -788,7 +886,7 @@ SCREENS['Hifi-Detail'] = { title: 'Hi-fi 4B Waitlist detail', view(on) {
   const step = (done, label, sub, cur) => `<div style="display:flex;gap:12px;align-items:center;color:${done || cur ? '#182B49' : '#8A9AB3'}">${cur ? `<span style="width:32px;height:32px;border-radius:50%;background:#FFCD00;border:3px solid #182B49;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;flex:none">${e.pos}</span>` : done ? `<span style="width:32px;height:32px;border-radius:50%;background:#182B49;display:flex;align-items:center;justify-content:center;flex:none">${svg('check', 16, '#FFCD00', 2.6)}</span>` : '<span style="width:32px;height:32px;border-radius:50%;border:2px dashed #9AA8BD;box-sizing:border-box;flex:none"></span>'}<div style="line-height:1.2"><div style="font-size:15px;font-weight:${cur ? 800 : 600}">${label}</div>${sub ? `<div style="font-size:12px;color:#5B6B82">${sub}</div>` : ''}</div></div>`;
   const line = (solid) => `<div style="width:0;height:12px;border-left:2px ${solid ? 'solid #182B49' : 'dashed #9AA8BD'};margin-left:15px"></div>`;
   const banner = wl
-    ? `<div style="border-radius:28px;background:#FFF6DB;padding:18px;display:flex;flex-direction:column;gap:8px">${tag('wait', 'Waitlist · #' + e.pos + ' in line', 'clock')}<div style="font-size:20px;font-weight:800">You're not enrolled yet.</div><div style="font-size:14px;line-height:1.45;color:#5A3D00">If a seat opens, TSS adds you automatically${e.swapFor ? ' and drops ' + COURSE[e.swapFor].code + ' for you' : ''}${S.alerts ? ' and sends you a text.' : '. Text alerts are off, so turn them on in <a href="#Hifi-Settings" style="font-weight:700">Settings</a>.'}</div></div>`
+    ? `<div style="border-radius:28px;background:#FFF6DB;padding:18px;display:flex;flex-direction:column;gap:8px">${tag('wait', 'Waitlist · #' + e.pos + ' in line', 'clock')}<div style="font-size:20px;font-weight:800">You're not enrolled yet.</div><div style="font-size:14px;line-height:1.45;color:#5A3D00">If a seat opens, TSS adds you automatically${e.swapFor ? ' and drops ' + COURSE[e.swapFor].code + ' for you' : ''}${S.alerts ? ' and sends you a text.' : '. Text alerts are off, so turn them on in <a href="#Hifi-Settings" style="font-weight:700">Settings</a>.'}</div><div style="font-size:13px;font-weight:700;color:#7A5000">${waitOdds(e.pos)}</div></div>`
     : `<div style="border-radius:28px;background:#E3F3EA;padding:18px;display:flex;flex-direction:column;gap:8px">${tag('ok', 'Booked', 'check')}<div style="font-size:20px;font-weight:800;color:#17603D">A seat opened. You're in!</div><div style="font-size:14px;line-height:1.45;color:#17603D">${s.id} · ${when(s)} · ${s.room}</div></div>`;
   return page(`${head}
 <div style="display:flex;align-items:center;gap:8px"><div style="flex:1"><div style="font-size:14px;color:#5B6B82;font-weight:500">${c.title}</div><div style="font-size:38px;font-weight:800;line-height:1.1">${c.code}</div></div><img src="${IMG.detail}" alt="" style="width:90px;height:90px;object-fit:contain;margin:-14px 0"></div>
@@ -808,7 +906,7 @@ SCREENS['Hifi-Swap'] = { title: 'Hi-fi 4D Confirm swap', view(on) {
   const sw = STORE.swap, e = sw && inEnr(sw.from);
   if (!sw || !sw.to || !e) return page(`<a href="#Hifi-Status" class="ib" aria-label="Back">${svg('back', 22)}</a><div style="font-size:26px;font-weight:800">Nothing to swap</div><a href="#Hifi-Status" style="${BTN_P}">Back to my classes</a>`);
   const fc = COURSE[sw.from], fs = secOf(sw.from, e.sec), tc = COURSE[sw.to.id], ts = secOf(sw.to.id, sw.to.sec);
-  const clash = clashWith(tc.id, ts, [sw.from]), why = outsideWhy(ts), risky = ts.seats <= 5;
+  const clash = clashWith(tc.id, ts, [sw.from]), why = outsideWhy(ts), risky = ts.seats > 0 && ts.seats <= 5;
   const after = bookedUnits() - (e.status === 'booked' ? fc.units : 0) + tc.units;
   const row = (label, c, s, extra) => `<div class="card" style="border-radius:22px;padding:12px 14px;display:flex;align-items:center;gap:12px;${extra}"><span style="font-size:11px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;width:34px;color:#5B6B82">${label}</span>${badge(c, 40)}<div style="flex:1;line-height:1.25"><div style="font-size:16px;font-weight:800">${c.code} · ${s.id}</div><div style="font-size:12px;color:#5B6B82">${when(s)} · ${s.room}</div></div></div>`;
   const blocked = !!clash || !prereqOk(tc);
@@ -822,7 +920,7 @@ ${row('Add', tc, ts, 'border:2px solid #182B49')}
 ${chk(prereqOk(tc), 'Prerequisites met')}
 ${clash ? chk(false, 'Clashes with ' + COURSE[clash].code) : chk(true, 'No time conflicts')}
 ${why ? warnRow(why) : chk(true, 'Inside your class hours')}
-${risky ? warnRow('Only ' + ts.seats + ' seats left. If it fills, you stay in ' + fc.code + ' ' + fs.id) : chk(true, ts.seats + ' seats open')}
+${ts.seats === 0 ? warnRow("Full. You'd join the waitlist at #" + (ts.wait + 1) + ' and keep ' + fc.code + ' until a seat opens') : risky ? warnRow('Only ' + ts.seats + ' seats left. If it fills, you stay in ' + fc.code + ' ' + fs.id) : chk(true, ts.seats + ' seats open')}
 ${chk(true, 'Units booked: ' + bookedUnits() + ' → ' + after)}
 </div>
 ${note((e.status === 'waitlist' ? 'Your waitlist spot for <b>' : 'Your seat in <b>') + fc.code + ' ' + fs.id + '</b> is held until the swap goes through. Nothing is dropped if it fails.', 'ok')}
